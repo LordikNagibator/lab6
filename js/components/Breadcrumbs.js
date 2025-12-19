@@ -1,28 +1,40 @@
 function Breadcrumbs(currentHash) {
-  const parts = currentHash.replace(/^#/, '').split('#');
-  const items = parts.map((part, i) => {
-    const hash = '#' + parts.slice(0, i + 1).join('#');
-    const route = ROUTES.find(r => r.hash === hash);
-    return { name: route?.name || part, hash };
+  const cleanHash = currentHash.startsWith('#') ? currentHash.slice(1) : currentHash;
+  const parts = cleanHash.split('/').filter(p => p); 
+  
+  const items = [{ name: 'Главная', hash: '#users' }];
+  let cumulativeHash = '';
+
+  parts.forEach(part => {
+    cumulativeHash += `/${part}`;
+    // Ищем имя маршрута в ROUTES или форматируем ID
+    const route = ROUTES.find(r => r.hash === '#' + cumulativeHash);
+    let name = route?.name || part;
+    if (!isNaN(part)) name = `ID: ${part}`;
+    
+    items.push({ name, hash: '#' + cumulativeHash });
   });
 
+  // Кнопка назад
   const backButton = items.length > 1 ? createElement('button', {
     className: 'btn-nav',
-    onclick: () => {
-      const parentHash = items[items.length - 2]?.hash || '#users';
-      navigate(parentHash);
-    }
-  }, 'Назад') : null;
+    onclick: () => window.history.back()
+  }, '← Назад') : null;
 
   return createElement('nav', { className: 'breadcrumbs' },
     createElement('div', {},
       backButton,
       ...items.map((item, i) =>
-        createElement('span', {},
-          i > 0 ? ' > ' : '',
+        createElement('span', { style: 'display: flex; align-items: center;' },
+          i > 0 ? createElement('span', { style: 'margin: 0 8px; color: #ccc' }, '/') : '',
           createElement('a', {
             href: item.hash,
-            onclick: e => { e.preventDefault(); navigate(item.hash); }
+            style: i === items.length - 1 ? 'color: #6c757d; pointer-events: none;' : '', 
+            onclick: e => { 
+              if (i === items.length - 1) return;
+              e.preventDefault(); 
+              navigate(item.hash); 
+            }
           }, item.name)
         )
       )
